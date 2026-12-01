@@ -1,10 +1,12 @@
 import cv2
 import mediapipe as mp
 import config
+import math
 mp_drawing = mp.solutions.drawing_utils
 mp_drawing_styles = mp.solutions.drawing_styles
 mp_pose = mp.solutions.pose
 mp_hand = mp.solutions.hands
+detection_confidence=  config.MIN_DETECTION_CONFIDENCE
 
 
 class CAMERA:
@@ -47,14 +49,20 @@ class CAMERA:
         pose_results = self.pose.process(rgb)
         hand_results = self.hand.process(rgb)
         print("    Read complete")
-        return frame, pose_results.pose_landmarks, hand_results.multi_hand_landmarks
+#        return frame, pose_results.pose_landmarks, hand_results.multi_hand_landmarks
+        return (frame,
+                pose_results.pose_landmarks,
+                pose_results.pose_world_landmarks, 
+                hand_results.multi_hand_landmarks)
     
     def draw_arm_skeleton(self, image, pose_landmarks):
+        if not pose_landmarks:
+            return False
         points = {}
         for lm_id in self.ARM_LANDMARKS:
-            self.lm = pose_landmarks.landmark[lm_id]
-            if self.lm.visibility > 0.5:
-                x, y = int(self.lm.x * self.w), int(self.lm.y * self.h)
+            lm = pose_landmarks.landmark[lm_id]
+            if lm.visibility > 0.5:
+                x, y = int(lm.x * self.w), int(lm.y * self.h)
                 points[lm_id] = (x, y)
                 cv2.circle(image, (x, y), 7, (0, 255, 255), -1)
                 cv2.circle(image, (x, y), 9, (0, 0, 0), 2)
@@ -63,9 +71,9 @@ class CAMERA:
             if a in points and b in points:
                 cv2.line(image, points[a], points[b], (0, 255, 255), 3)   
         print("    draw arm complete")
-  
+        return len(points) == len(self.ARM_LANDMARKS)
+    
     def draw_hand_skeleton(self, frame, hand_landmarks_list):
-        
         self.hand_landmarks = None   
         if not hand_landmarks_list:
              return False
@@ -77,29 +85,32 @@ class CAMERA:
                 mp_drawing_styles.get_default_hand_landmarks_style(),
                 mp_drawing_styles.get_default_hand_connections_style()
             )
-        print("draw hand complete")
+        print("    draw hand complete")
         return True
 
-    def target(self):
+    def target(self,world_landmarks):
+        if not world_landmarks:
+            return None
+        sh = world_landmarks.landmark[mp_pose.PoseLandmark.LEFT_SHOULDER]
+        wr = world_landmarks.landmark[mp_pose.PoseLandmark.LEFT_WRIST]
+        if sh.visibility < detection_confidence or wr.visibility < detection_confidence:
+            return None
+        target = (wr.x - sh.x, wr.y - sh.y, wr.z - sh.z)   # meters, shoulder = origin
         print("    target complete")
-        return self.lm.x,self.lm.y,self.lm.z
+        return target
 
     def hand_check(self):
-        thumb_tip = self.hand_landmarks.landmark[mp_hand.HandLandmark.THUMB_TIP]
-        pinky_mcp = self.hand_landmarks.landmark[mp_hand.HandLandmark.PINKY_MCP]
-        x_check = thumb_tip.x - pinky_mcp.x
-        y_check = thumb_tip.y - pinky_mcp.y
-        z_check = thumb_tip.z - pinky_mcp.z
-        print("    The x_check is",x_check)
-        print("    The y_check is",y_check)
-        print("    The z_check is",z_check)
+        lm = self.hand_landmarks.landmark
+        H = mp_hand.HandLandmark
 
-        if (abs(x_check) <= config.HAND_TOL and
-            abs(y_check) <= config.HAND_TOL and
-            abs(z_check) <= config.HAND_TOL):
-            print("    close hand")
-            return True
-        return False
+        def pt(l):                                   # pixel-scale 3D point
+            return (l.x * self.w, l.y * self.h, l.z * self.w)
+
+        palm = math.dist(pt(lm[H.WRIST]), pt(lm[H.MIDDLE_FINGER_MCP]))
+        gap = math.dist(pt(lm[H.THUMB_TIP]), pt(lm[H.PINKY_MCP]))
+        if palm == 0:
+            return False
+        return gap / palm <= config.HAND_RATIO
 
     def quit_check(self):
         if cv2.waitKey(5) & 0xFF == ord('q'):
@@ -110,5 +121,6 @@ class CAMERA:
         self.cap.release()
         self.pose.close()
         self.hand.close()
+        cv2.destroyAllWindows()
         return
     

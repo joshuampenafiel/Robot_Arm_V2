@@ -9,18 +9,21 @@ class ARDUINO:
             time.sleep(config.SERIAL_STARTUP_DELAY)
             self.TRANSMISSION_COUNTER = 0
             self.data = []
-            self.last_pos = [config.HOME_POS]
+            self.last_pos = [config.SERVO_OFFSETS]
             return
 
-    def add_data(self,q1,q2,q3,hand_check):
+    def add_data(self,q1,q2,q3,claw):
         self.data=[]
-        self.data=[float(q1),float(q2),float(q3),bool(hand_check)]
+        self.data=[float(q1),float(q2),float(q3),float(claw)]
         return 
 
     def transmit(self):
         if len(self.data) < 3:
             self.data.extend(self.last_pos[len(self.data):])
-        self.ser.write((",".join(str(int(v)) for v in self.data) + "\n").encode())
+        line = (",".join(str(int(v)) for v in self.data) + "\n").encode()
+        print("sending:", line)
+        self.ser.write(line)
         self.last_pos = list(self.data)
+        print_data = self.data
         self.data = []
-        return
+        return print_data
