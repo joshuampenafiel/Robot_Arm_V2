@@ -45,7 +45,7 @@ class KINEMATICS:
         return q1, q2, q3
     
     def to_servo(self, deg, offset, direction):
-        deg = offset + direction + np.degrees(deg)
+        deg = offset + direction * np.degrees(deg)
         return max(min_angle, min(max_angle, deg))
 
     def check(self):
