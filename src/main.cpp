@@ -16,7 +16,7 @@ class MOTOR {
 
     void begin() {
         servo.attach(pin);
-        servo.write(angle);
+        servo.write(-angle);
     }
 
     void set_angle(int reading) {

@@ -23,7 +23,11 @@ class ARDUINO:
         line = (",".join(str(int(v)) for v in self.data) + "\n").encode()
         print("sending:", line)
         self.ser.write(line)
+        print("2")
         self.last_pos = list(self.data)
+        print("3")
         print_data = self.data
+        print("4")
         self.data = []
+        print("5")
         return print_data

@@ -44,9 +44,9 @@ while 1:
         if arm_in_frame == True:
             if  IK_check == True:
                 q1,q2,q3 = kin.IK()
-                d1 = -kin.to_servo(q1, config.SERVO_OFFSETS[0], config.SERVO_DIRECTIONS[0])
-                d2 = -kin.to_servo(q2, config.SERVO_OFFSETS[1], config.SERVO_DIRECTIONS[1])
-                d3 = -kin.to_servo(q3, config.SERVO_OFFSETS[2], config.SERVO_DIRECTIONS[2])
+                d1 = kin.to_servo(q1, config.SERVO_OFFSETS[0], config.SERVO_DIRECTIONS[0])
+                d2 = kin.to_servo(q2, config.SERVO_OFFSETS[1], config.SERVO_DIRECTIONS[1])
+                d3 = kin.to_servo(q3, config.SERVO_OFFSETS[2], config.SERVO_DIRECTIONS[2])
                 if kin.check() == True:
 #                    print("The d values are ",d1,d2,d3)
                     if(hand_check):
