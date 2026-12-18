@@ -59,7 +59,7 @@ class ARM {
         elbow.set_angle(line.substring(c1 + 1, c2).toInt());
         wrist.set_angle(line.substring(c2 + 1, c3).toInt());
         claw.set_angle(line.substring(c3 + 1).toInt());
-        Serial.println("received");
+        // Serial.println("received");
         return true;
     }
 };

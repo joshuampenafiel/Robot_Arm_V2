@@ -52,7 +52,7 @@ while 1:
                     if(hand_check):
                         claw = config.CLAW_OPEN
                     claw = config.CLAW_CLOSED
-                    serial.add_data(d1,d2,d3,claw)
+                    serial.add_data(d1, d2,d3,claw)
                     print_data = serial.transmit()
 #                    print(print_data)
 # Loop ends

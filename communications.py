@@ -2,7 +2,6 @@ import config
 import time
 import serial
 
-
 class ARDUINO:
     def __init__(self):
             self.ser = serial.Serial(config.SERIAL_PORT, config.BAUD_RATE)
